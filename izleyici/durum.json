@@ -1,0 +1,22 @@
+{
+ "bilinen_belgeler": [
+  "https://api.igdas.istanbul/uploads/7cbc457f-0151-4e1f-b1f1-c970907eae4d.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/139364-4-nisan_2026_tarife.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/188939-aylik-tuketim-limitleri1.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/325499-kfu_limitler.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/4853-serbest-bolge-4-nisan-2026-fiyat-detayi.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/491139-serbest-tuketici-4-nisan-2026-fiyat-detayi.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/602389-lng-4-nisan-2026-fiyat-detayi.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/654516-cng-4-nisan-2026-fiyat-detayi.pdf",
+  "https://www.botas.gov.tr/uploads/dosyaYoneticisi/789229-dagitim-sirketi-4-nisan-2026-fiyat-detayi.pdf"
+ ],
+ "belge_ozetleri": {
+  "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818": "ed008ef255f11ddd",
+  "https://www.botas.gov.tr/Sayfa/satis-fiyat-tarifesi/439": "e3b0c44298fc1c14",
+  "https://www.botas.gov.tr/Kategori/duyurular/2": "e3b0c44298fc1c14",
+  "https://www.igdas.istanbul/musteri-hizmetleri/fiyat-tarifeleri/kademeli-tarife": "088cc4fdec53dcd0"
+ },
+ "erisilemeyen_gun": {},
+ "resmi_gazete_son": "2026-12-08",
+ "son_kontrol": "2026-12-08T20:11:08Z"
+}
