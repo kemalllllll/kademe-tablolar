@@ -1,0 +1,25 @@
+name: Paket denetimi
+
+# docs/latest.json'u değiştiren her çekme isteği, uygulamanın cihazda yaptığı denetimden geçmeli.
+on:
+  pull_request:
+    paths:
+      - "docs/latest.json"
+
+permissions:
+  contents: read
+
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Ana daldaki paketle karşılaştır
+        run: |
+          git show origin/${{ github.base_ref }}:docs/latest.json > /tmp/eski.json
+          node dogrulama/dogrula.ts docs/latest.json /tmp/eski.json
