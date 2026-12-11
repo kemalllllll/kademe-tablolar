@@ -1,6 +1,6 @@
 {
  "bundleVersion": 1,
- "publishedAt": "2026-12-08T19:56:44Z",
+ "publishedAt": "2026-12-11T12:00:00Z",
  "gasLimits": {
   "$schema": "./gaz-limitleri.schema.md",
   "schemaVersion": 1,
@@ -1583,7 +1583,7 @@
  },
  "tariff": {
   "schemaVersion": 1,
-  "tableVersion": "2026.12.05",
+  "tableVersion": "2026.12.11",
   "not": "Fiyatlar KDV hariç. Uygulama kullanıcının kendi faturasından okunan fiyatı önceliklendirir; bu tablo faturası olmayan ya da yeni dönem için varsayılandır.",
   "elektrik": {
    "mesken": {
@@ -1619,6 +1619,14 @@
    "aciklama": "Dağıtım bedeli şirkete göre değiştiği için nihai fiyat ile değişir. Faturadaki TL/kWh birim fiyatı esas alınır. Aşağıdakiler gerçek faturalardan gözlenen değerlerdir.",
    "kdv": 0.2,
    "referansKwhPerSm3": 10.64,
+   "botasToptan": {
+    "aciklama": "BOTAŞ'ın dağıtım şirketlerine konut toptan fiyatı, KDV ve ÖTV hariç, 9155 kcal/Sm³ üst ısıl değer esaslı. Kademe-2 nihai fiyatı = Kademe-1 nihai + (K2 − K1) / 10,647 TL/kWh (dağıtım bedeli iki kademede aynı).",
+    "kademe1TlSm3": 10.625,
+    "kademe2TlSm3": 18,
+    "ustIsilDegerKcalSm3": 9155,
+    "gecerlilik": "2026-04-04",
+    "kaynak": "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818"
+   },
    "gozlenen": [
     {
      "il": "ankara",

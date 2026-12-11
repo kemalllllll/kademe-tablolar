@@ -77,6 +77,12 @@ export function validateTariffTable(t: TariffTable): string[] {
         if (typeof o.il !== 'string') e.push('Tarife: gözlenen fiyatta il yok');
         if (!isNum(o.kademe1TlKwh, 0.1, 20)) e.push(`Tarife: ${String(o.il)} Kademe-1 fiyatı geçersiz`);
       }
+    const b = (g as { botasToptan?: Record<string, unknown> }).botasToptan;
+    if (b !== undefined) {
+      if (!isNum(b.kademe1TlSm3, 1, 200) || !isNum(b.kademe2TlSm3, 1, 400)) e.push('Tarife: BOTAŞ toptan fiyatı geçersiz');
+      else if ((b.kademe2TlSm3 as number) <= (b.kademe1TlSm3 as number)) e.push('Tarife: BOTAŞ Kademe-2 fiyatı Kademe-1\'den büyük olmalı');
+      if (!isNum(b.ustIsilDegerKcalSm3, 8000, 10500)) e.push('Tarife: BOTAŞ ısıl değeri geçersiz');
+    }
   }
   return e;
 }
