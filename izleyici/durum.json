@@ -16,7 +16,12 @@
   "https://www.botas.gov.tr/Kategori/duyurular/2": "e3b0c44298fc1c14",
   "https://www.igdas.istanbul/musteri-hizmetleri/fiyat-tarifeleri/kademeli-tarife": "088cc4fdec53dcd0"
  },
- "erisilemeyen_gun": {},
+ "erisilemeyen_gun": {
+  "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818": 1,
+  "https://www.botas.gov.tr/Sayfa/satis-fiyat-tarifesi/439": 1,
+  "https://www.botas.gov.tr/Kategori/duyurular/2": 1,
+  "https://www.igdas.istanbul/musteri-hizmetleri/fiyat-tarifeleri/kademeli-tarife": 1
+ },
  "resmi_gazete_son": "2026-12-24",
- "son_kontrol": "2026-12-24T07:30:06Z"
+ "son_kontrol": "2026-12-24T11:06:44Z"
 }
