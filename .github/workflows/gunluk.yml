@@ -29,6 +29,8 @@ jobs:
       - run: pip install "pypdf>=5,<7"
       - name: Ayrıştırıcı testi
         run: python izleyici/test_botas_limit.py
+      - name: İzleyici testi
+        run: python izleyici/test_kontrol.py
       - name: Kaynakları kontrol et
         run: python izleyici/kontrol.py
       - name: Sonuçları yayımla (çekme isteği / issue)

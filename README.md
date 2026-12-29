@@ -17,7 +17,7 @@ Kademe uygulamasının kullandığı **resmi** doğalgaz kademe sınırları ve 
 | Yol | Ne |
 |---|---|
 | `docs/latest.json` | Yayımlanan paket (GitHub Pages) |
-| `izleyici/kontrol.py` | Günlük kontrol |
+| `izleyici/kontrol.py` | Günlük kontrol (+ `test_kontrol.py`) |
 | `izleyici/botas_limit.py` | BOTAŞ limit PDF ayrıştırıcısı (+ `test_botas_limit.py`, `ornekler/`) |
 | `izleyici/durum.json` | Dün ne görüldü (karşılaştırma için) |
 | `dogrulama/` | Uygulamanın denetim kodunun kopyası (`motor/`, değiştirmeyin) |

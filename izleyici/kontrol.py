@@ -8,6 +8,8 @@ Ne yapar:
      docs/latest.json'a ekler, denetler → cikti/pr.md (onay için çekme isteği metni).
   3. Okuyamadığı her değişikliği (yeni tarife PDF'i, belge listesi değişti, Resmî Gazete'de
      EPDK kararı, kaynağa günlerdir ulaşılamıyor) cikti/uyari.md'ye yazar → GitHub issue.
+     Sayfa açılıp da içi beklendiği gibi değilse (engel sayfası, boş liste) "okunamadı" sayılır.
+     Tarife sayfalarında yeni bir sayfa bağlantısı çıkarsa haber verir ve o sayfayı da izlemeye alır.
   4. Ne gördüğünü izleyici/durum.json'a kaydeder (bir sonraki gün karşılaştırmak için).
 
 Rakamlar yalnızca resmi PDF'ten okunur; haber sitelerine bakılmaz.
@@ -40,16 +42,31 @@ UA = "Mozilla/5.0 (compatible; kademe-tablolar-izleyici/1.0)"
 ZAMAN_ASIMI = 45
 ERISIM_UYARI_GUN = 3  # bu kadar gün üst üste ulaşılamazsa haber ver
 
+# "isaret": sayfanın gerçekten geldiğini gösteren, menüde/içerikte hep bulunan metin.
+# "belge_sart": sayfada en az bir belge olmalı; hiç yoksa sayfa eksik gelmiştir.
+BOTAS_ISARET = "/Sayfa/satis-fiyat-tarifesi/439"
 KAYNAKLAR = [
     {"ad": "BOTAŞ güncel tarife sayfası",
-     "url": "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818"},
+     "url": "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818",
+     "isaret": BOTAS_ISARET, "belge_sart": True},
     {"ad": "BOTAŞ satış fiyat tarifesi listesi",
-     "url": "https://www.botas.gov.tr/Sayfa/satis-fiyat-tarifesi/439"},
+     "url": "https://www.botas.gov.tr/Sayfa/satis-fiyat-tarifesi/439",
+     "isaret": BOTAS_ISARET},
     {"ad": "BOTAŞ duyurular",
-     "url": "https://www.botas.gov.tr/Kategori/duyurular/2"},
+     "url": "https://www.botas.gov.tr/Kategori/duyurular/2",
+     "isaret": "/Sayfa/tarifeler/9"},
     {"ad": "İGDAŞ kademeli tarife",
-     "url": "https://www.igdas.istanbul/musteri-hizmetleri/fiyat-tarifeleri/kademeli-tarife"},
+     "url": "https://www.igdas.istanbul/musteri-hizmetleri/fiyat-tarifeleri/kademeli-tarife",
+     "isaret": "kademeli-tarife", "belge_sart": True},
 ]
+# 29 Aralık 2026'da BOTAŞ menüsünde bulunan tarife sayfaları; bunların dışındaki her tarife bağlantısı yenidir.
+BILINEN_SAYFALAR = {
+    "https://www.botas.gov.tr/Sayfa/4-nisan-2026-tarihinden-itibaren-gecerli-botas-dogal-gaz-toptan-satis-fiyat-tarifesi/818",
+    "https://www.botas.gov.tr/Sayfa/satis-fiyat-tarifesi/439",
+    "https://www.botas.gov.tr/Sayfa/iletim-tarifeleri/440",
+    "https://www.botas.gov.tr/Sayfa/tarifeler/9",
+}
+TARIFE_SAYFASI = re.compile(r"botas\.gov\.tr/[^?#]*(?:tarife|limit|kademe|fiyat)[^?#]*/\d+$", re.I)
 RESMI_GAZETE = "https://www.resmigazete.gov.tr/"
 # Tarife kararları "Enerji Piyasası Düzenleme Kurulu Kararları" başlığıyla yayımlanır;
 # vergi değişiklikleri ÖTV/KDV kararlarıyla. Genel sözcükler (elektrik, doğal gaz) her gün boşuna alarm üretir.
@@ -76,6 +93,33 @@ def indir(url: str, ikili: bool = False) -> bytes | str:
 def belge_baglantilari(html: str, taban: str) -> list[str]:
     linkler = re.findall(r'href\s*=\s*["\']([^"\']+\.(?:pdf|xlsx?|docx?))["\']', html, re.I)
     return sorted({urljoin(taban, unescape(l)) for l in linkler})
+
+
+def tarife_sayfalari(html: str, taban: str) -> list[str]:
+    """BOTAŞ sayfasındaki tarife/limit/kademe sayfalarına giden bağlantılar."""
+    linkler = re.findall(r'href\s*=\s*["\']([^"\']+)["\']', html, re.I)
+    tam = {urljoin(taban, unescape(l)).split("#")[0].rstrip("/") for l in linkler}
+    return sorted(l for l in tam if TARIFE_SAYFASI.search(l))
+
+
+class SayfaOkunamadi(Exception):
+    """Sunucu cevap verdi ama gelen, beklenen sayfa değil."""
+
+
+def sayfa_oku(k: dict) -> tuple[str, list[str]]:
+    html = indir(k["url"])
+    belgeler = belge_baglantilari(html, k["url"])
+    neden = None
+    if k.get("isaret") and k["isaret"] not in html:
+        neden = "beklenen içerik yok"
+    elif k.get("belge_sart") and not belgeler:
+        neden = "belge listesi boş"
+    if neden:
+        baslik = re.search(r"<title[^>]*>([^<]*)", html, re.I)
+        print(f"{k['ad']}: {neden}; {len(html)} karakter, başlık: {baslik.group(1).strip()[:80] if baslik else 'yok'}; "
+              f"baş: {html[:200]!r}")
+        raise SayfaOkunamadi(neden)
+    return html, belgeler
 
 
 def ozet(liste: list[str]) -> str:
@@ -154,19 +198,33 @@ def main() -> int:
 
     uyarilar: list[str] = []
     yeni_limit_pdfleri: list[str] = []
+    bilinen_sayfalar = BILINEN_SAYFALAR | set(durum.get("ek_sayfalar", []))
+    ek_sayfalar = list(durum.get("ek_sayfalar", []))
     ilk_calisma = not durum["belge_ozetleri"]
 
-    for k in KAYNAKLAR:
+    # Kuyruk: çalışırken bulunan yeni tarife sayfası aynı gün okunsun, 2027 sınırları bir gün beklemesin.
+    kuyruk = KAYNAKLAR + [{"ad": "BOTAŞ yeni tarife sayfası", "url": u, "isaret": BOTAS_ISARET} for u in ek_sayfalar]
+    for k in kuyruk:
         try:
-            html = indir(k["url"])
+            html, belgeler = sayfa_oku(k)
         except Exception as e:  # noqa: BLE001
             n = durum["erisilemeyen_gun"].get(k["url"], 0) + 1
             durum["erisilemeyen_gun"][k["url"]] = n
-            if n == ERISIM_UYARI_GUN:
+            # İçi boş gelen sayfa sessizce "değişiklik yok" sanılmasın: ilk gün, sonra her 3 günde bir haber ver.
+            if isinstance(e, SayfaOkunamadi):
+                if n == 1 or n % ERISIM_UYARI_GUN == 0:
+                    uyarilar.append(f"- **{k['ad']}** okunamadı ({e}, {n}. gün). Sayfa tarayıcıda açılıyorsa kontrol "
+                                    f"engellenmiş olabilir; yeni sınır var mı elle bakın: {k['url']}")
+            elif n % ERISIM_UYARI_GUN == 0:
                 uyarilar.append(f"- **{k['ad']}** {n} gündür açılmıyor ({type(e).__name__}). Adres değişmiş olabilir: {k['url']}")
             continue
         durum["erisilemeyen_gun"].pop(k["url"], None)
-        belgeler = belge_baglantilari(html, k["url"])
+        for s in tarife_sayfalari(html, k["url"]):
+            if s not in bilinen_sayfalar:
+                bilinen_sayfalar.add(s)
+                ek_sayfalar.append(s)
+                kuyruk.append({"ad": "BOTAŞ yeni tarife sayfası", "url": s, "isaret": BOTAS_ISARET})
+                uyarilar.append(f"- **BOTAŞ yeni bir tarife sayfası açtı**, artık o da izleniyor: {s}")
         o = ozet(belgeler)
         onceki = durum["belge_ozetleri"].get(k["url"])
         durum["belge_ozetleri"][k["url"]] = o
@@ -179,7 +237,7 @@ def main() -> int:
                 yeni_limit_pdfleri.append(b)
             else:
                 uyarilar.append(f"- **{k['ad']}** sayfasında yeni belge: {b}")
-        if onceki and onceki != o and not yeniler:
+        if onceki and onceki != ozet([]) and onceki != o and not yeniler:
             uyarilar.append(f"- **{k['ad']}** sayfasındaki belge listesi değişti (belge kaldırılmış olabilir): {k['url']}")
 
     # Resmî Gazete: bugünün sayısında enerji/vergi başlığı var mı?
@@ -232,6 +290,7 @@ def main() -> int:
                 if notlar or sonuc["uyarilar"]:
                     pr_bolumleri.append("### Dikkat\n\n" + "\n".join(f"- {x}" for x in notlar + sonuc["uyarilar"]))
 
+    durum["ek_sayfalar"] = sorted(ek_sayfalar)
     durum["bilinen_belgeler"] = sorted(bilinen)
     durum["son_kontrol"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     DURUM.write_text(json.dumps(durum, ensure_ascii=False, indent=1) + "\n", "utf-8")
