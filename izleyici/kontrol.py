@@ -1,6 +1,8 @@
 """Günlük kontrol: resmi kaynaklarda kademe sınırı / tarife değişikliği var mı?
 
-GitHub Actions her sabah çalıştırır (.github/workflows/gunluk.yml).
+İki yerden çalışır, çünkü BOTAŞ ve İGDAŞ GitHub'ın sunucularına kapalı (29 Aralık 2026):
+  - IZLEYICI_KAPSAM=gazete   → GitHub Actions, her sabah: Resmî Gazete + yerel görev çalışıyor mu?
+  - IZLEYICI_KAPSAM=sayfalar → sahibinin bilgisayarı, her gün (izleyici/yerel-gorev.sh): BOTAŞ ve İGDAŞ
 
 Ne yapar:
   1. İzlenen sayfalardaki belge (PDF) listesine bakar.
@@ -20,6 +22,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -35,12 +38,16 @@ from botas_limit import ayristir, metin  # noqa: E402
 
 KOK = Path(__file__).resolve().parent.parent
 PAKET = KOK / "docs" / "latest.json"
-DURUM = KOK / "izleyici" / "durum.json"
+KAPSAM = os.environ.get("IZLEYICI_KAPSAM", "hepsi")  # hepsi | sayfalar | gazete
+SAYFA_DURUM = KOK / "izleyici" / "durum.json"
+# İki yer aynı dosyaya yazıp çakışmasın
+DURUM = KOK / "izleyici" / "durum-gazete.json" if KAPSAM == "gazete" else SAYFA_DURUM
 CIKTI = KOK / "cikti"
 
 UA = "Mozilla/5.0 (compatible; kademe-tablolar-izleyici/1.0)"
 ZAMAN_ASIMI = 45
 ERISIM_UYARI_GUN = 3  # bu kadar gün üst üste ulaşılamazsa haber ver
+YEREL_SESSIZ_GUN = 3  # yerel görev bu kadar gündür sonuç göndermediyse haber ver
 
 # "isaret": sayfanın gerçekten geldiğini gösteren, menüde/içerikte hep bulunan metin.
 # "belge_sart": sayfada en az bir belge olmalı; hiç yoksa sayfa eksik gelmiştir.
@@ -186,6 +193,32 @@ def ornek_tablo(eski: dict, rev: dict) -> str:
     return "\n".join(satirlar)
 
 
+def gazeteye_bak(durum: dict, uyarilar: list[str], gun: dt.date) -> None:
+    # Resmî Gazete: bugünün sayısında enerji/vergi başlığı var mı?
+    try:
+        rg = indir(RESMI_GAZETE)
+        bulunan = sorted({a for a in RG_ANAHTAR if a in rg})
+        if bulunan and durum.get("resmi_gazete_son") != gun.isoformat():
+            uyarilar.append(f"- **Resmî Gazete** ({gun.isoformat()}) bugünkü sayıda geçiyor: {', '.join(bulunan)}. "
+                            f"Tarife/vergi kararı olabilir: {RESMI_GAZETE}")
+        durum["resmi_gazete_son"] = gun.isoformat()
+    except Exception as e:  # noqa: BLE001
+        n = durum["erisilemeyen_gun"].get(RESMI_GAZETE, 0) + 1
+        durum["erisilemeyen_gun"][RESMI_GAZETE] = n
+        if n == ERISIM_UYARI_GUN:
+            uyarilar.append(f"- **Resmî Gazete** {n} gündür açılmıyor ({type(e).__name__}).")
+
+
+def yerel_gorev_calisiyor_mu(uyarilar: list[str], gun: dt.date) -> None:
+    """BOTAŞ kontrolü bilgisayarda çalışıyor; durursa kimse fark etmez, o yüzden buradan bakılır."""
+    son = json.loads(SAYFA_DURUM.read_text("utf-8"))["son_kontrol"][:10]
+    n = (gun - dt.date.fromisoformat(son)).days
+    if n >= YEREL_SESSIZ_GUN and n % YEREL_SESSIZ_GUN == 0:
+        uyarilar.append(f"- **BOTAŞ kontrolü {n} gündür çalışmadı** (son: {son}). Bilgisayar kapalı kalmış ya da "
+                        "\"Pitir BOTAS kontrolu\" zamanlanmış görevi durmuş olabilir. Yeni sınır var mı elle bakın: "
+                        f"{KAYNAKLAR[1]['url']}")
+
+
 def main() -> int:
     gun = bugun()
     CIKTI.mkdir(exist_ok=True)
@@ -204,7 +237,7 @@ def main() -> int:
 
     # Kuyruk: çalışırken bulunan yeni tarife sayfası aynı gün okunsun, 2027 sınırları bir gün beklemesin.
     kuyruk = KAYNAKLAR + [{"ad": "BOTAŞ yeni tarife sayfası", "url": u, "isaret": BOTAS_ISARET} for u in ek_sayfalar]
-    for k in kuyruk:
+    for k in kuyruk if KAPSAM != "gazete" else []:
         try:
             html, belgeler = sayfa_oku(k)
         except Exception as e:  # noqa: BLE001
@@ -240,19 +273,10 @@ def main() -> int:
         if onceki and onceki != ozet([]) and onceki != o and not yeniler:
             uyarilar.append(f"- **{k['ad']}** sayfasındaki belge listesi değişti (belge kaldırılmış olabilir): {k['url']}")
 
-    # Resmî Gazete: bugünün sayısında enerji/vergi başlığı var mı?
-    try:
-        rg = indir(RESMI_GAZETE)
-        bulunan = sorted({a for a in RG_ANAHTAR if a in rg})
-        if bulunan and durum.get("resmi_gazete_son") != gun.isoformat():
-            uyarilar.append(f"- **Resmî Gazete** ({gun.isoformat()}) bugünkü sayıda geçiyor: {', '.join(bulunan)}. "
-                            f"Tarife/vergi kararı olabilir: {RESMI_GAZETE}")
-        durum["resmi_gazete_son"] = gun.isoformat()
-    except Exception as e:  # noqa: BLE001
-        n = durum["erisilemeyen_gun"].get(RESMI_GAZETE, 0) + 1
-        durum["erisilemeyen_gun"][RESMI_GAZETE] = n
-        if n == ERISIM_UYARI_GUN:
-            uyarilar.append(f"- **Resmî Gazete** {n} gündür açılmıyor ({type(e).__name__}).")
+    if KAPSAM != "sayfalar":
+        gazeteye_bak(durum, uyarilar, gun)
+    if KAPSAM == "gazete":
+        yerel_gorev_calisiyor_mu(uyarilar, gun)
 
     # Yeni limit PDF'leri → yeni revizyon → çekme isteği
     pr_bolumleri: list[str] = []

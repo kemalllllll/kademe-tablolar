@@ -32,6 +32,8 @@ jobs:
       - name: İzleyici testi
         run: python izleyici/test_kontrol.py
       - name: Kaynakları kontrol et
+        env:
+          IZLEYICI_KAPSAM: gazete # BOTAŞ ve İGDAŞ GitHub'a kapalı; onlara yerel görev bakar
         run: python izleyici/kontrol.py
       - name: Sonuçları yayımla (çekme isteği / issue)
         env:

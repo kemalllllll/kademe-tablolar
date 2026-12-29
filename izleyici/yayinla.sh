@@ -25,9 +25,10 @@ fi
 
 # 2) Ne görüldüğü (durum) doğrudan ana dala; paket dosyası burada değişmez
 git checkout main -- docs/latest.json 2>/dev/null || true
-git add izleyici/durum.json
+git add izleyici/durum*.json
 if ! git diff --cached --quiet; then
   git commit -m "Günlük kontrol $TARIH"
+  git pull --rebase origin main # öbür kontrol araya kayıt eklemiş olabilir
   git push origin main
 fi
 

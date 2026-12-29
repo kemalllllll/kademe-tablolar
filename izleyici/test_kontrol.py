@@ -61,4 +61,16 @@ assert "yeni bir tarife sayfası" in uyari and "2-ocak-2027.pdf" in uyari and d[
 _, uyari = calistir(yeni, d)
 assert uyari == "", uyari
 
-print("kontrol: tamam (boş sayfa, yeni tarife sayfası, yanlış alarm yok)")
+# GitHub tarafı: sayfalara dokunmaz, yalnız Gazete'ye ve yerel görevin son çalışmasına bakar
+import datetime as dt  # noqa: E402
+with tempfile.TemporaryDirectory() as g:
+    k.KAPSAM, k.SAYFA_DURUM = "gazete", Path(g) / "sayfa.json"
+    for gun_once, beklenen in [(0, False), (2, False), (3, True), (4, False), (6, True)]:
+        k.SAYFA_DURUM.write_text(json.dumps({"son_kontrol": (k.bugun() - dt.timedelta(days=gun_once)).isoformat()}), "utf-8")
+        _, uyari = calistir({k.RESMI_GAZETE: ""}, {})
+        assert ("gündür çalışmadı" in uyari) == beklenen, (gun_once, uyari)
+    k.KAPSAM = "sayfalar"
+    d, uyari = calistir({u: s for u, s in NORMAL.items() if u != k.RESMI_GAZETE}, temel)
+    assert uyari == "", uyari
+
+print("kontrol: tamam (boş sayfa, yeni tarife sayfası, yanlış alarm yok, iki kapsam)")
